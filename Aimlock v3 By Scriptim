@@ -1,0 +1,105 @@
+local button = script.Parent
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local camera = workspace.CurrentCamera
+local runService = game:GetService("RunService")
+
+-- UI Styling
+button.Text = "Aimlock Off"
+button.Size = UDim2.new(0, 180, 0, 50)
+button.Position = UDim2.new(0.5, -90, 0.8, 0)
+button.BackgroundColor3 = Color3.fromRGB(30,30,30)
+button.TextColor3 = Color3.new(1,1,1)
+button.Active = true
+button.Draggable = true
+
+-- UI Corner
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = button
+
+-- UI Stroke (RAINBOW)
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Parent = button
+
+-- Rainbow animation
+local hue = 0
+runService.RenderStepped:Connect(function()
+	hue += 0.005
+	if hue > 1 then hue = 0 end
+	
+	local color = Color3.fromHSV(hue,1,1)
+	stroke.Color = color
+	
+	-- moving effect (left/right/up/down illusion)
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+end)
+
+-- AIMLOCK SYSTEM
+local aimlockEnabled = false
+local target = nil
+local highlight = nil
+
+-- Toggle button
+button.MouseButton1Click:Connect(function()
+	aimlockEnabled = not aimlockEnabled
+	
+	if aimlockEnabled then
+		button.Text = "Aimlock On"
+	else
+		button.Text = "Aimlock Off"
+		target = nil
+		
+		if highlight then
+			highlight:Destroy()
+			highlight = nil
+		end
+	end
+end)
+
+-- Click player to lock
+mouse.Button1Down:Connect(function()
+	if not aimlockEnabled then return end
+	
+	local hit = mouse.Target
+	if hit and hit.Parent then
+		local character = hit.Parent
+		local humanoid = character:FindFirstChild("Humanoid")
+		
+		if humanoid then
+			target = character
+			
+			-- Remove old highlight
+			if highlight then highlight:Destroy() end
+			
+			-- Create highlight
+			highlight = Instance.new("Highlight")
+			highlight.FillTransparency = 1
+			highlight.OutlineTransparency = 0
+			highlight.OutlineColor = Color3.new(1,0,0)
+			highlight.Parent = character
+		end
+	end
+end)
+
+-- Rainbow highlight animation
+runService.RenderStepped:Connect(function()
+	if highlight then
+		hue += 0.01
+		if hue > 1 then hue = 0 end
+		highlight.OutlineColor = Color3.fromHSV(hue,1,1)
+	end
+end)
+
+-- Aimlock camera follow
+runService.RenderStepped:Connect(function()
+	if target and target:FindFirstChild("HumanoidRootPart") then
+		local root = target.HumanoidRootPart
+		
+		camera.CFrame = CFrame.new(
+			camera.CFrame.Position,
+			root.Position
+		)
+	end
+end)
